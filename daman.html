@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>13LGAME - RyloxWin Mega Edition</title>
+    <style>
+        :root { --main-bg: #1e1e24; --card-bg: #2b2b36; --accent-red: #d63031; --green-ball: #2ed573; --violet-ball: #9b51e0; --red-ball: #ff4757; }
+        body { margin: 0; font-family: sans-serif; background-color: var(--main-bg); color: #fff; padding-bottom: 90px; -webkit-tap-highlight-color: transparent; }
+        
+        /* AUTH OVERLAY SYSTEM */
+        #auth-overlay { position: fixed; top:0; left:0; width:100%; height:100%; background: var(--main-bg); z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+        .auth-box { width: 90%; max-width: 350px; background: var(--card-bg); padding: 25px; border-radius: 15px; border: 1px solid #444; }
+        .auth-input { width: 92%; padding: 12px; margin: 10px 0; background: #111217; border: 1px solid #444; color: white; border-radius: 6px; }
+        .auth-btn { width: 100%; padding: 12px; background: var(--accent-red); color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
+        
+        /* MAIN APP WRAPPER */
+        #main-app-content { display: none; }
+        .app-header { background: #111217; padding: 12px 15px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; position: sticky; top: 0; z-index: 99; }
+        .logo-text { font-size: 20px; font-weight: 900; color: #ff3838; letter-spacing: 1px; }
+        .top-wallet-pill { background: #22252e; padding: 6px 14px; border-radius: 20px; font-weight: bold; }
+        
+        /* PAGE VIEWS */
+        .page-view { display: none; padding: 15px; }
+        .page-view.active { display: block; }
+        
+        /* HOME SCREEN & CATEGORIES */
+        .category-scroll { display: flex; gap: 10px; overflow-x: auto; padding: 10px 0; margin-bottom: 15px; }
+        .cat-chip { background: #111217; padding: 8px 16px; border-radius: 20px; font-size: 13px; font-weight: bold; white-space: nowrap; cursor: pointer; border: 1px solid #333; }
+        .cat-chip.active { background: var(--accent-red); border-color: var(--accent-red); }
+        
+        .games-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        .game-card { background: var(--card-bg); border-radius: 12px; padding: 10px; text-align: center; border: 1px solid #3a3a4a; cursor: pointer; position: relative; height: 110px; display: flex; flex-direction: column; justify-content: center; align-items: center; transition: 0.2s; }
+        .game-card:active { transform: scale(0.95); }
+        .game-card.aviator-card { background: linear-gradient(135deg, #7f00ff, #e100ff); }
+        .game-card.wingo-card { background: linear-gradient(135deg, #11998e, #38ef7d); }
+        .game-card.jili-card { background: linear-gradient(135deg, #ff9966, #ff5e62); }
+        .game-card .g-emoji { font-size: 32px; margin-bottom: 5px; }
+        .game-card .g-title { font-size: 11px; font-weight: bold; text-transform: uppercase; line-height: 1.2; }
+        
+        /* AVIATOR ENGINE STYLING */
+        .aviator-arena { background: #111217; border-radius: 12px; padding: 20px; text-align: center; border: 2px solid #e100ff; position: relative; height: 220px; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
+        .plane-multiplier { font-size: 48px; font-weight: 900; color: #ff3838; transition: 0.1s; z-index: 2; }
+        .animated-plane { font-size: 40px; position: absolute; left: 10%; bottom: 10%; transition: all 0.1s linear; z-index: 2; }
+        .aviator-controls { display: flex; gap: 15px; margin-top: 15px; }
+        .bet-box { flex: 1; background: var(--card-bg); padding: 10px; border-radius: 8px; border: 1px solid #444; }
+        .btn-fly { width: 100%; padding: 12px; font-weight: bold; border-radius: 6px; border: none; font-size: 16px; cursor: pointer; }
+        
+        /* WINGO ELEMENT LOOKS */
+        .wingo-time-selector { display: flex; gap: 8px; background: #16171c; padding: 10px; border-radius: 8px; margin-bottom: 15px; }
+        .time-pill-btn { flex: 1; background: #2b2b36; border: none; border-radius: 6px; padding: 10px; color: #fff; font-size: 11px; cursor: pointer; font-weight: bold; }
+        .time-pill-btn.active { background: var(--accent-red); }
+        .timer-ticket-box { background: linear-gradient(135deg, #d63031, #b71c1c); padding: 15px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .digit-box { background: white; color: black; padding: 4px 6px; font-weight: bold; border-radius: 4px; font-size: 18px; display: inline-block; }
+        .color-bet-row, .size-bet-row { display: flex; gap: 10px; margin-bottom: 15px; }
+        .color-btn, .size-btn { flex: 1; padding: 12px; border: none; border-radius: 6px; font-weight: bold; color: white; cursor: pointer; text-transform: uppercase; }
+        .number-matrix-box { background: #16171c; padding: 15px; border-radius: 12px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 15px; }
+        .num-ball { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; border: 2px solid #fff3; cursor: pointer; margin: 0 auto; }
+        .custom-data-table { width: 100%; border-collapse: collapse; text-align: center; margin-top: 10px; }
+        .custom-data-table th { background: #16171c; color: #777; font-size: 12px; padding: 8px; }
+        .custom-data-table td { padding: 10px 5px; border-bottom: 1px solid #2b2b36; font-size: 13px; }
+        .dot-marker { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin: 0 2px; }
+
+        /* MINE PROFILE LAYOUT */
+        .profile-hero { background: var(--accent-red); padding: 25px 15px; border-radius: 0 0 25px 25px; display: flex; align-items: center; gap: 15px; }
+        .avatar-frame { width: 60px; height: 60px; border-radius: 50%; background: #fff; overflow: hidden; }
+        .avatar-frame img { width: 100%; height: 100%; object-fit: cover; }
+        .wallet-card-container { background: var(--card-bg); margin: -15px 0 15px 0; border-radius: 12px; padding: 15px; border: 1px solid #3a3a4a; }
+        .mine-menu-list { background: var(--card-bg); border-radius: 12px; overflow: hidden; border: 1px solid #3a3a4a; margin-top: 15px; }
+        .menu-list-item { display: flex; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid #1e1e24; cursor: pointer; align-items: center; font-size: 15px; font-weight: bold; }
+        .menu-list-item:last-child { border-bottom: none; }
+        .banking-modal { background: var(--card-bg); border: 1px solid #444; padding: 15px; border-radius: 12px; margin-top: 15px; display: none; }
+        .field-box { width: 93%; padding: 10px; background: #111217; border: 1px solid #444; color: white; border-radius: 6px; margin-bottom: 10px; font-size: 14px; }
+
+        /* HISTORY SYSTEM */
+        .history-box { background: var(--card-bg); border-radius: 12px; padding: 15px; margin-top: 15px; border: 1px solid #3a3a4a; }
+        .history-title { margin: 0 0 12px 0; font-size: 15px; border-left: 4px solid var(--accent-red); padding-left: 8px; color: #fff; }
+        .history-item { background: #111217; padding: 10px; border-radius: 8px; margin-bottom: 8px; font-size: 12px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #222; }
+        .status-badge { padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 11px; }
+        .status-Pending { background: #f39c12; color: #fff; }
+        .status-Approved { background: #2ed573; color: #fff; }
+        .status-Rejected { background: #ff4757; color: #fff; }
+
+        /* FIXED NAV BAR */
+        .bottom-nav-bar { position: fixed; bottom: 0; left: 0; width: 100%; height: 64px; background: #111217; border-top: 1px solid #222; display: flex; justify-content: space-around; align-items: center; z-index: 999; }
+        .nav-item-box { text-align: center; color: #777; font-size: 11px; cursor: pointer; flex: 1; font-weight: bold; }
+        .nav-item-box.active { color: var(--accent-red); }
+        .nav-item-box .icon-slot { font-size: 20px; display: block; }
+    </style>
+</head>
+<body>
+
+    <!-- AUTH TILES -->
+    <div id="auth-overlay">
+        <div class="auth-box">
+            <h2 id="auth-title" style="text-align:center; margin-top:0; color:var(--accent-red);">Login</h2>
+            <input type="text" id="auth-phone" class="auth-input" placeholder="Phone Number">
+            <input type="password" id="auth-pass" class="auth-input" placeholder="Password">
+            <button class="auth-btn" onclick="processAuth()">Submit</button>
+            <p id="auth-toggle" style="text-align:center; font-size:12px; color:#aaa; cursor:pointer; margin-top:15px;" onclick="toggleAuthMode()">New Registration</p>
+        </div>
+    </div>
+
+    <!-- MAIN PLATFORM WRAPPER -->
+    <div id="main-app-content">
+        <div class="app-header">
+            <span class="logo-text" onclick="navigate('home')">13LGAME</span>
+            <div class="top-wallet-pill">🪙 ₹<span id="global-wallet-view">0.00</span></div>
+        </div>
+
+        <!-- TAB-VIEW: HOME HUB -->
+        <div id="view-home" class="page-view active">
+            <div class="category-scroll">
+                <div class="cat-chip active" onclick="filterGames('all', this)">🔥 All Games</div>
+                <div class="cat-chip" onclick="filterGames('pvp', this)">🎰 WinGo & Crash</div>
+                <div class="cat-chip" onclick="filterGames('jili', this)">⚡ JILI Slots</div>
+                <div class="cat-chip" onclick="filterGames('other', this)">🎲 Other Slots</div>
+            </div>
+
+            <div class="games-grid" id="games-grid-container">
+                <div class="game-card wingo-card" data-cat="pvp" onclick="navigate('wingo')">
+                    <span class="g-emoji">🎨</span><span class="g-title">WinGo 30s</span>
+                </div>
+                <div class="game-card aviator-card" data-cat="pvp" onclick="navigate('aviator')">
+                    <span class="g-emoji">✈️</span><span class="g-title">Aviator</span>
+                </div>
+
+                <!-- SLOTS LIST -->
+                <div class="game-card jili-card" data-cat="jili" onclick="launchSlot('Fortune Gems')">
+                    <span class="g-emoji">👑</span><span class="g-title">Fortune Gems</span>
+                </div>
+                <div class="game-card jili-card" data-cat="jili" onclick="launchSlot('Money Coming')">
+                    <span class="g-emoji">💵</span><span class="g-title">Money Coming</span>
+                </div>
+                <div class="game-card jili-card" data-cat="jili" onclick="launchSlot('Boxing King')">
+                    <span class="g-emoji">🥊</span><span class="g-title">Boxing King</span>
+                </div>
+                <div class="game-card jili-card" data-cat="jili" onclick="launchSlot('Golden Empire')">
+                    <span class="g-emoji">🕌</span><span class="g-title">Golden Empire</span>
+                </div>
+                <div class="game-card jili-card" data-cat="jili" onclick="launchSlot('Super Ace')">
+                    <span class="g-emoji">♠️</span><span class="g-title">Super Ace</span>
+                </div>
+                <div class="game-card jili-card" data-cat="jili" onclick="launchSlot('Crazy FaFaFa')">
+                    <span class="g-emoji">🦁</span><span class="g-title">Crazy FaFaFa</span>
+                </div>
+                <div class="game-card jili-card" data-cat="jili" onclick="launchSlot('JILI Caishen')">
+                    <span class="g-emoji">🧧</span><span class="g-title">Caishen Wins</span>
+                </div>
+                <div class="game-card jili-card" data-cat="jili" onclick="launchSlot('Hyper Burst')">
+                    <span class="g-emoji">💥</span><span class="g-title">Hyper Burst</span>
+                </div>
+
+                <!-- OTHER MULTI-VENDORS SLOTS -->
+                <div class="game-card" data-cat="other" onclick="launchSlot('Gates of Olympus')">
+                    <span class="g-emoji">⚡</span><span class="g-title">Gates of Olympus</span>
+                </div>
+                <div class="game-card" data-cat="other" onclick="launchSlot('Sweet Bonanza')">
+                    <span class="g-emoji">🍭</span><span class="g-title">Sweet Bonanza</span>
+                </div>
+                <div class="game-card" data-cat="other" onclick="launchSlot('Sugar Rush')">
+                    <span class="g-emoji">🍬</span><span class="g-title">Sugar Rush</span>
+                </div>
+                <div class="game-card" data-cat="other" onclick="launchSlot('Mines Pro')">
+                    <span class="g-emoji">💣</span><span class="g-title">Mines Pro</span>
+                </div>
+                <div class="game-card" data-cat="other" onclick="launchSlot('Chicken Road 2')">
+                    <span class="g-emoji">🐔</span><span class="g-title">Chicken Road</span>
+                </div>
+                <div class="game-card" data-cat="other" onclick="launchSlot('Vortex Fortune')">
+                    <span class="g-emoji">🌀</span><span class="g-title">Vortex Spin</span>
+                </div>
+                <div class="game-card" data-cat="other" onclick="launchSlot('Fruit Fiesta')">
+                    <span class="g-emoji">🍉</span><span class="g-title">Fruit Fiesta</span>
+                </div>
+                <div class="game-card" data-cat="other" onclick="launchSlot('Book of Rylox')">
+                    <span class="g-emoji">📖</span><span class="g-title">Book of Rylox</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB-VIEW: DYNAMIC AVIATOR ENGINE -->
+        <div id="view-aviator" class="page-view">
+            <h3 style="margin-top:0; color:#e100ff;">✈️ Aviator Crash Station</h3>
+            <div class="aviator-arena" id="av-canvas">
+                <div class="plane-multiplier" id="av-mult">1.00x</div>
+                <div class="animated-plane" id="av-plane">✈️</div>
+                <div id="av-status-label" style="color:#aaa; font-size:12px; position:absolute; bottom:10px; width:100%; text-align:center;">Waiting next round...</div>
+            </div>
+            
+            <div class="aviator-controls">
+                <div class="bet-box">
+                    <input type="number" id="av-bet-amount" style="width:90%; padding:6px; background:#111; border:1px solid #444; color:#fff;" value="10">
+                    <button class="btn-fly" id="av-action-btn" style="background:#2ed573; margin-top:8px;" onclick="actionAviatorBtn()">BET</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB-VIEW: WINGO STATION -->
+        <div id="view-wingo" class="page-view">
+            <div class="wingo-time-selector">
+                <button class="time-pill-btn active">WinGo 30s</button>
+                <button class="time-pill-btn">WinGo 1m</button>
+            </div>
+            <div class="timer-ticket-box">
+                <div>
+                    <h4 style="margin:0; font-size:12px;">WinGo 30s</h4>
+                    <div id="wingo-period-id" style="font-weight:bold; font-size:15px; margin-top:4px;">20260720051</div>
+                </div>
+                <div style="text-align:right;">
+                    <div class="digit-box" id="sec-tens">0</div><div class="digit-box" id="sec-ones">0</div>
+                </div>
+            </div>
+            <div class="color-bet-row">
+                <button class="color-btn" style="background:var(--green-ball)" onclick="handleWingoBet('Green')">Green</button>
+                <button class="color-btn" style="background:var(--violet-ball)" onclick="handleWingoBet('Violet')">Violet</button>
+                <button class="color-btn" style="background:var(--red-ball)" onclick="handleWingoBet('Red')">Red</button>
+            </div>
+            <div class="number-matrix-box" id="number-balls-hook"></div>
+            <div class="size-bet-row">
+                <button class="size-btn" style="background:#f39c12" onclick="handleWingoBet('Big')">Big</button>
+                <button class="size-btn" style="background:#3498db" onclick="handleWingoBet('Small')">Small</button>
+            </div>
+            <table class="custom-data-table"><tbody id="wingo-history-rows"></tbody></table>
+        </div>
+
+        <!-- TAB-VIEW: MINE UTILITIES -->
+        <div id="view-mine" class="page-view">
+            <div class="profile-hero">
+                <div class="avatar-frame"><img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=150" alt="profile"></div>
+                <div><h3 style="margin:0;" id="user-display-name">UID: --</h3><p style="margin:4px 0 0 0; font-size:12px; opacity:0.7;">VIP 1 Member</p></div>
+            </div>
+            <div class="wallet-card-container">
+                <div style="font-size:26px; font-weight:bold; margin-bottom:12px;">₹<span id="profile-wallet-view">0.00</span></div>
+                <div style="display:flex; gap:10px;">
+                    <button style="flex:1; padding:10px; background:#e67e22; border:none; border-radius:6px; color:#fff; font-weight:bold; cursor:pointer;" onclick="toggleGate('dep')">📥 Deposit</button>
+                    <button style="flex:1; padding:10px; background:#2ecc71; border:none; border-radius:6px; color:#fff; font-weight:bold; cursor:pointer;" onclick="toggleGate('wth')">🏦 Withdraw</button>
+                </div>
+            </div>
+            
+            <!-- DEPOSIT MODAL -->
+            <div id="gate-dep" class="banking-modal">
+                <h4 style="margin:0 0 10px 0; color:#e67e22; text-align:center;">💸 UPI Deposit Gateway</h4>
+                <div style="background:#111217; padding:12px; font-size:14px; margin-bottom:15px; border-radius:6px; text-align:center; border: 1px dashed #e67e22;">
+                    Official Deposit UPI ID:<br>
+                    <b style="color:#f1c40f; font-size:16px; letter-spacing:0.5px;" id="target-upi-text">Shudhanshu539@slc</b>
+                    <button onclick="copyUpiId()" style="margin-left:8px; padding:2px 6px; background:#333; color:#fff; border:none; font-size:11px; border-radius:4px; cursor:pointer;">Copy</button>
+                </div>
+                <input type="number" id="dep-amt" class="field-box" placeholder="Deposit Amount (₹)">
+                <input type="text" id="dep-utr" class="field-box" placeholder="12-Digit Transaction UTR Number">
+                <button class="auth-btn" style="background:#e67e22;" onclick="submitDepositRequest()">Request Topup Approval</button>
+            </div>
+
+            <!-- WITHDRAWAL MODAL -->
+            <div id="gate-wth" class="banking-modal">
+                <h4 style="margin:0 0 10px 0; color:#2ecc71; text-align:center;">🏦 Bank Withdrawal Gateway</h4>
+                <input type="text" id="wth-bank-name" class="field-box" placeholder="Enter Bank Name (e.g. SBI, HDFC)">
+                <input type="text" id="wth-ac-no" class="field-box" placeholder="Enter Bank Account Number">
+                <input type="text" id="wth-ifsc" class="field-box" placeholder="Enter Bank IFSC Code" style="text-transform: uppercase;">
+                <input type="number" id="wth-amt" class="field-box" placeholder="Enter Withdrawal Amount (₹)">
+                <button class="auth-btn" style="background:#2ecc71;" onclick="submitWithdrawalRequest()">Submit Secure Payout</button>
+            </div>
+            
+            <!-- DEPOSIT HISTORY MODULE -->
+            <div class="history-box">
+                <h4 class="history-title">📥 Deposit History</h4>
+                <div id="deposit-history-list"><p style="font-size:12px; color:#aaa; text-align:center; margin:0;">No records found</p></div>
+            </div>
+
+            <!-- WITHDRAWAL HISTORY MODULE -->
+            <div class="history-box">
+                <h4 class="history-title">🏦 Withdrawal History</h4>
+                <div id="withdraw-history-list"><p style="font-size:12px; color:#aaa; text-align:center; margin:0;">No records found</p></div>
+            </div>
+
+            <!-- OPTIONS CONTROL PANELS -->
+            <div class="mine-menu-list">
+                <div class="menu-list-item" onclick="logout()" style="color: #ff4757;">
+                    <span>🔒 Sign Out / Logout ID</span>
+                    <span>❯</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- STICKY BOTTOM NAVBAR -->
+        <div class="bottom-nav-bar">
+            <div class="nav-item-box active" id="tab-home" onclick="navigate('home')"><span class="icon-slot">🏠</span>Home</div>
+            <div class="nav-item-box" id="tab-wingo" onclick="navigate('wingo')"><span class="icon-slot">🎨</span>WinGo</div>
+            <div class="nav-item-box" id="tab-aviator" onclick="navigate('aviator')"><span class="icon-slot">✈️</span>Aviator</div>
+            <div class="nav-item-box" id="tab-mine" onclick="navigate('mine')"><span class="icon-slot">👤</span>Mine</div>
+        </div>
+    </div>
+
+    <script>
+        let isLoginMode = true;
+        let currentUserPhone = "";
+        let globalWallet = 0.00;
+        
+        let wingoPeriod = 20260720001;
+        let wingoTimer = 30;
+        const ballColors = {0: 'linear-gradient(90deg, #ff4757 50%, #9b51e0 50%)', 1: '#2ed573', 2: '#ff4757', 3: '#2ed573', 4: '#ff4757', 5: 'linear-gradient(90deg, #2ed573 50%, #9b51e0 50%)', 6: '#ff4757', 7: '#2ed573', 8: '#ff4757', 9: '#2ed573'};
+
+        let avState = "betting"; 
+        let avMultiplier = 1.00;
+        let avTimer = 8; 
+        let currentBetPlaced = false;
+        let avLoopInterval;
+
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'admin_deposit_action' || e.key === 'admin_withdraw_action') {
+                syncSessionWallet();
+                renderTransactionHistories();
+            }
+        });
+
+        function syncSessionWallet() {
+            let users = JSON.parse(localStorage.getItem('rylox_users') || '{}');
+            if(users[currentUserPhone]) {
+                globalWallet = parseFloat(users[currentUserPhone].balance);
+                document.getElementById('global-wallet-view').innerText = globalWallet.toFixed(2);
+                document.getElementById('profile-wallet-view').innerText = globalWallet.toFixed(2);
+            }
+        }
+
+        function copyUpiId() {
+            let upiText = document.getElementById('target-upi-text').innerText;
+            navigator.clipboard.writeText(upiText);
+            alert("UPI ID Copied!");
+        }
+
+        function toggleAuthMode() {
+            isLoginMode = !isLoginMode;
+            document.getElementById('auth-title').innerText = isLoginMode ? "Login" : "Register";
+            document.getElementById('auth-toggle').innerText = isLoginMode ? "New Registration" : "Have Account? Login";
+        }
+
+        function processAuth() {
+            let phone = document.getElementById('auth-phone').value.trim();
+            let pass = document.getElementById('auth-pass').value.trim();
+            let users = JSON.parse(localStorage.getItem('rylox_users') || '{}');
+            if(!phone || !pass) return alert("Verify fields!");
+
+            if(isLoginMode) {
+                if(users[phone] && users[phone].password === pass) {
+                    localStorage.setItem('rylox_session', JSON.stringify({phone: phone}));
+                    launchDashboard();
+                } else { alert("Invalid Credentials!"); }
+            } else {
+                if(users[phone]) return alert("Number already registered!");
+                users[phone] = { password: pass, balance: 100.00 }; 
+                localStorage.setItem('rylox_users', JSON.stringify(users));
+                alert("Account created! Please login.");
+                toggleAuthMode();
+            }
+        }
+
+        function launchDashboard() {
+            let session = JSON.parse(localStorage.getItem('rylox_session'));
+            if(session) {
+                currentUserPhone = session.phone;
+                document.getElementById('auth-overlay').style.display = 'none';
+                document.getElementById('main-app-content').style.display = 'block';
+                document.getElementById('user-display-name').innerText = "UID: " + currentUserPhone.slice(-6);
+                syncSessionWallet();
+                renderTransactionHistories();
+            }
+        }
+
+        function navigate(dest) {
+            document.querySelectorAll('.page-view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.nav-item-box').forEach(t => t.classList.remove('active'));
+            let targetView = document.getElementById('view-' + dest);
+            if(targetView) targetView.classList.add('active');
+            let targetTab = document.getElementById('tab-' + dest);
+            if(targetTab) targetTab.classList.add('active');
+            
+            if(dest === 'mine') {
+                renderTransactionHistories();
+            }
+        }
+
+        function renderTransactionHistories() {
+            // Render Deposit History
+            let deposits = JSON.parse(localStorage.getItem('admin_deposit_requests') || '[]');
+            let userDeposits = deposits.filter(d => d.phone === currentUserPhone).reverse();
+            let depContainer = document.getElementById('deposit-history-list');
+            
+            if(userDeposits.length === 0) {
+                depContainer.innerHTML = `<p style="font-size:12px; color:#aaa; text-align:center; margin:0;">No records found</p>`;
+            } else {
+                depContainer.innerHTML = userDeposits.map(d => `
+                    <div class="history-item">
+                        <div>
+                            <span style="color:#e67e22; font-weight:bold;">₹${parseFloat(d.amt).toFixed(2)}</span><br>
+                            <small style="color:#777;">UTR: ${d.utr}</small>
+                        </div>
+                        <div style="text-align:right;">
+                            <span class="status-badge status-${d.status}">${d.status}</span><br>
+                            <small style="color:#555; font-size:10px;">${d.time || ''}</small>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // Render Withdrawal History
+            let withdrawals = JSON.parse(localStorage.getItem('admin_withdraw_requests') || '[]');
+            let userWithdrawals = withdrawals.filter(w => w.phone === currentUserPhone).reverse();
+            let wthContainer = document.getElementById('withdraw-history-list');
+
+            if(userWithdrawals.length === 0) {
+                wthContainer.innerHTML = `<p style="font-size:12px; color:#aaa; text-align:center; margin:0;">No records found</p>`;
+            } else {
+                wthContainer.innerHTML = userWithdrawals.map(w => `
+                    <div class="history-item">
+                        <div>
+                            <span style="color:#2ecc71; font-weight:bold;">₹${parseFloat(w.amount).toFixed(2)}</span><br>
+                            <small style="color:#aaa;">${w.bankName} (${w.accountNumber.slice(-4)})</small>
+                        </div>
+                        <div style="text-align:right;">
+                            <span class="status-badge status-${w.status}">${w.status}</span><br>
+                            <small style="color:#555; font-size:10px;">${w.time || ''}</small>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function filterGames(cat, element) {
+            document.querySelectorAll('.cat-chip').forEach(c => c.classList.remove('active'));
+            element.classList.add('active');
+            document.querySelectorAll('.game-card').forEach(card => {
+                if(cat === 'all' || card.getAttribute('data-cat') === cat) {
+                    card.style.display = 'flex';
+                } else { card.style.display = 'none'; }
+            });
+        }
+
+        function launchSlot(slotName) {
+            let bet = prompt(`Welcome to JILI ${slotName}!\nEnter Spin Risk Amount (₹):`, "10");
+            let parsedBet = parseFloat(bet);
+            if(isNaN(parsedBet) || parsedBet <= 0 || globalWallet < parsedBet) return alert("Insufficient Balance!");
+            
+            updateBalanceInRegistry(-parsedBet);
+            let winChance = Math.random();
+            if(winChance > 0.55) {
+                let multipliers = [0.5, 1.2, 2.0, 5.0, 10.0];
+                let selectedMult = multipliers[Math.floor(Math.random() * multipliers.length)];
+                let payout = parsedBet * selectedMult;
+                updateBalanceInRegistry(payout);
+                alert(`✨ SLOT RESULTS ✨\n💥 Jackpot! You won: ₹${payout.toFixed(2)} (${selectedMult}x)`);
+            } else {
+                alert(`✨ SLOT RESULTS ✨\nBetter luck next spin!`);
+            }
+        }
+
+        function updateBalanceInRegistry(delta) {
+            let users = JSON.parse(localStorage.getItem('rylox_users') || '{}');
+            if(users[currentUserPhone]) {
+                users[currentUserPhone].balance = parseFloat(users[currentUserPhone].balance) + delta;
+                localStorage.setItem('rylox_users', JSON.stringify(users));
+                syncSessionWallet();
+            }
+        }
+
+        function actionAviatorBtn() {
+            let btn = document.getElementById('av-action-btn');
+            let amt = parseFloat(document.getElementById('av-bet-amount').value);
+            if(isNaN(amt) || amt <= 0 || globalWallet < amt) return alert("Invalid allocation value!");
+
+            if(avState === "betting" && !currentBetPlaced) {
+                currentBetPlaced = true;
+                updateBalanceInRegistry(-amt);
+                btn.innerText = "CASH OUT (₹" + amt.toFixed(2) + ")";
+                btn.style.background = "#e67e22";
+            } else if(avState === "flying" && currentBetPlaced) {
+                let returns = amt * avMultiplier;
+                updateBalanceInRegistry(returns);
+                currentBetPlaced = false;
+                btn.innerText = "BET PLACED";
+                btn.style.background = "#555";
+                btn.disabled = true;
+                alert(`💰 Cashout Successful! You claimed: ₹${returns.toFixed(2)}`);
+            }
+        }
+
+        function runAviatorLoop() {
+            clearInterval(avLoopInterval);
+            avLoopInterval = setInterval(() => {
+                let displayMult = document.getElementById('av-mult');
+                let plane = document.getElementById('av-plane');
+                let statusLabel = document.getElementById('av-status-label');
+                let btn = document.getElementById('av-action-btn');
+                let amt = parseFloat(document.getElementById('av-bet-amount').value) || 10;
+                let forcedCrash = parseFloat(localStorage.getItem('admin_forced_aviator_crash') || '0');
+
+                if(avState === "betting") {
+                    avTimer -= 0.1;
+                    statusLabel.innerText = `Next Flight departs in: ${Math.ceil(avTimer)}s`;
+                    displayMult.innerText = "1.00x";
+                    displayMult.style.color = "#fff";
+                    plane.style.left = "10%";
+                    plane.style.bottom = "10%";
+                    if(avTimer <= 0) { avState = "flying"; avMultiplier = 1.00; }
+                } else if(avState === "flying") {
+                    avMultiplier += 0.04 * (avMultiplier * 0.2); 
+                    displayMult.innerText = avMultiplier.toFixed(2) + "x";
+                    displayMult.style.color = "#2ed573";
+                    statusLabel.innerText = "PLANE IS FLYING!";
+                    let leftOffset = Math.min(80, 10 + (avMultiplier * 5));
+                    let bottomOffset = Math.min(70, 10 + (avMultiplier * 4));
+                    plane.style.left = leftOffset + "%";
+                    plane.style.bottom = bottomOffset + "%";
+
+                    if(currentBetPlaced) btn.innerText = `CASH OUT (₹${(amt * avMultiplier).toFixed(2)})`;
+
+                    let crashChance = Math.random();
+                    if((forcedCrash > 0 && avMultiplier >= forcedCrash) || (forcedCrash === 0 && (crashChance < 0.02 || avMultiplier > 35))) {
+                        avState = "crashed"; avTimer = 5; 
+                        if(forcedCrash > 0) localStorage.removeItem('admin_forced_aviator_crash');
+                    }
+                } else if(avState === "crashed") {
+                    displayMult.innerText = "FLEW AWAY!"; displayMult.style.color = "#ff3838";
+                    statusLabel.innerText = "Round over! Preparing next run.";
+                    currentBetPlaced = false; btn.disabled = false; btn.innerText = "BET"; btn.style.background = "#2ed573";
+                    avTimer -= 0.1;
+                    if(avTimer <= 0) { avState = "betting"; avTimer = 8; }
+                }
+            }, 100);
+        }
+
+        const matrixBox = document.getElementById('number-balls-hook');
+        for(let i=0; i<=9; i++) {
+            let ball = document.createElement('div');
+            ball.className = "num-ball"; ball.innerText = i;
+            ball.style.background = ballColors[i];
+            ball.onclick = () => handleWingoBet(String(i));
+            matrixBox.appendChild(ball);
+        }
+
+        setInterval(() => {
+            wingoTimer--;
+            if(wingoTimer < 0) {
+                wingoTimer = 30; processWingoEnd(); wingoPeriod++;
+                document.getElementById('wingo-period-id').innerText = wingoPeriod;
+            }
+            document.getElementById('sec-tens').innerText = Math.floor(wingoTimer / 10);
+            document.getElementById('sec-ones').innerText = wingoTimer % 10;
+        }, 1000);
+
+        function handleWingoBet(betType) {
+            let cash = parseFloat(prompt(`Bet on [${betType}]. Enter Amount (₹):`, "10"));
+            if(isNaN(cash) || cash <= 0 || globalWallet < cash) return alert("Failed.");
+            updateBalanceInRegistry(-cash);
+            localStorage.setItem('wingo_active_bet', JSON.stringify({type: betType, amount: cash}));
+            alert("Bet queued.");
+        }
+
+        function processWingoEnd() {
+            let forcedWingo = localStorage.getItem('admin_forced_wingo_result');
+            let resNum = (forcedWingo && forcedWingo !== 'random') ? parseInt(forcedWingo) : Math.floor(Math.random() * 10);
+            if(forcedWingo) localStorage.removeItem('admin_forced_wingo_result');
+
+            let resColor = (resNum===0||resNum===5)?'Violet':(resNum%2===0?'Red':'Green');
+            let resSize = resNum >= 5 ? 'Big' : 'Small';
+
+            let activeBet = JSON.parse(localStorage.getItem('wingo_active_bet'));
+            if(activeBet) {
+                if(activeBet.type===resColor || activeBet.type===resSize || activeBet.type===String(resNum)) {
+                    let profit = activeBet.amount * 1.95;
+                    updateBalanceInRegistry(profit);
+                    alert(`🎉 WinGo Won! Credited: ₹${profit}`);
+                }
+                localStorage.removeItem('wingo_active_bet');
+            }
+            let tbody = document.getElementById('wingo-history-rows');
+            let row = `<tr><td>${wingoPeriod}</td><td style="color:orange; font-weight:bold;">${resNum}</td><td>${resSize}</td><td><span class="dot-marker" style="background:${ballColors[resNum]}"></span></td></tr>`;
+            tbody.innerHTML = row + tbody.innerHTML;
+        }
+
+        function toggleGate(g) { 
+            document.getElementById('gate-dep').style.display = g==='dep'?'block':'none'; 
+            document.getElementById('gate-wth').style.display = g==='wth'?'block':'none'; 
+        }
+        
+        function submitDepositRequest() {
+            let amt = parseFloat(document.getElementById('dep-amt').value);
+            let utr = document.getElementById('dep-utr').value.trim();
+            if(isNaN(amt) || utr.length < 6) return alert("Verify fields!");
+            let r = JSON.parse(localStorage.getItem('admin_deposit_requests') || '[]');
+            r.push({id: Date.now(), phone: currentUserPhone, utr, amt, status: 'Pending', time: new Date().toLocaleTimeString()});
+            localStorage.setItem('admin_deposit_requests', JSON.stringify(r));
+            alert("Deposit submitted for approval!");
+            document.getElementById('dep-amt').value = '';
+            document.getElementById('dep-utr').value = '';
+            toggleGate('none');
+            renderTransactionHistories();
+        }
+
+        function submitWithdrawalRequest() {
+            let bankName = document.getElementById('wth-bank-name').value.trim();
+            let acNo = document.getElementById('wth-ac-no').value.trim();
+            let ifsc = document.getElementById('wth-ifsc').value.trim().toUpperCase();
+            let amt = parseFloat(document.getElementById('wth-amt').value);
+
+            if(!bankName || !acNo || !ifsc || isNaN(amt) || amt <= 0) {
+                return alert("Please fill all bank details accurately!");
+            }
+            if(globalWallet < amt) {
+                return alert("Insufficient wallet balance for this withdrawal!");
+            }
+
+            updateBalanceInRegistry(-amt);
+
+            let withdrawals = JSON.parse(localStorage.getItem('admin_withdraw_requests') || '[]');
+            withdrawals.push({
+                id: Date.now(),
+                phone: currentUserPhone,
+                bankName: bankName,
+                accountNumber: acNo,
+                ifscCode: ifsc,
+                amount: amt,
+                status: 'Pending',
+                time: new Date().toLocaleTimeString()
+            });
+            
+            localStorage.setItem('admin_withdraw_requests', JSON.stringify(withdrawals));
+            alert("🏦 Withdrawal Request Submitted Successfully!");
+            
+            document.getElementById('wth-bank-name').value = '';
+            document.getElementById('wth-ac-no').value = '';
+            document.getElementById('wth-ifsc').value = '';
+            document.getElementById('wth-amt').value = '';
+            toggleGate('none');
+            renderTransactionHistories();
+        }
+
+        function logout() { 
+            localStorage.removeItem('rylox_session'); 
+            location.reload(); 
+        }
+        window.onload = () => { launchDashboard(); runAviatorLoop(); };
+    </script>
+</body>
+</html>
